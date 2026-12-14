@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- No INTERNET permission: the model file is pushed with adb (see README.md). -->
+    <!-- Voice input: the bar asks for the microphone on the first tap of the mic. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <application android:label="Notes">
+        <activity android:name=".NotesActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

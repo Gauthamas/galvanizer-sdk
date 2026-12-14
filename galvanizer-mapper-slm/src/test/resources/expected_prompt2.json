@@ -1,0 +1,8 @@
+{
+ "format": "galv-format-2",
+ "prefix": "<|im_start|>system\nTurn the user's sentence into one call from ACTIONS. Reply with one line: name|param=value|param=value, values copied from the sentence; leave out an optional param that was not said. If the action is clear but a required param was not said, write param=? for it. Reply none if no action fits or the user says not to do it. Reply ask only if the user wants something done but no action can be identified.\nACTIONS:\nlock_door() : Lock the front door\nadd_note(plant: text, note?: text) : Add a note to a plant\nwater_plant(plant: text, when?: date, litres: number) : Water a plant on a date\nset_light(mode: one of off/low/full sun) : Set the grow light mode<|im_end|>\n<|im_start|>user\n",
+ "suffix": "Today: 2026-12-02, Wednesday\nwater the fern tomorrow, 2 litres<|im_end|>\n<|im_start|>assistant\n",
+ "grammar": "root ::= \"none\" | \"ask\" | a0 | a1 | a2 | a3\na0 ::= \"lock_door\"\na1 ::= \"add_note\" (\"|\" k1 \"=\" v)*\nk1 ::= \"plant\" | \"note\"\na2 ::= \"water_plant\" (\"|\" k2 \"=\" v)*\nk2 ::= \"plant\" | \"when\" | \"litres\"\na3 ::= \"set_light\" (\"|\" k3 \"=\" v)*\nk3 ::= \"mode\"\nv ::= [^|\n]+\n",
+ "sentence": "water the fern tomorrow, 2 litres",
+ "today": "2026-12-02"
+}

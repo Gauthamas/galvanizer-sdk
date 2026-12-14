@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Theme test hosts (ThemeActivity). The Material attribute names are declared here, as a Material library would, so the
+     bar's lookup by name is tested without adding that library. -->
+<resources>
+    <attr name="colorSurface" format="color" />
+    <attr name="colorOnSurface" format="color" />
+    <attr name="colorPrimary" format="color" />
+    <attr name="colorOnPrimary" format="color" />
+
+    <!-- Material attributes, light (Material 3 baseline colours). -->
+    <style name="Theme.Demo.MaterialLight" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="colorSurface">#FFFFFBFE</item>
+        <item name="colorOnSurface">#FF1C1B1F</item>
+        <item name="colorPrimary">#FF6750A4</item>
+        <item name="colorOnPrimary">#FFFFFFFF</item>
+    </style>
+
+    <!-- Material attributes, dark. -->
+    <style name="Theme.Demo.MaterialDark" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="colorSurface">#FF1C1B1F</item>
+        <item name="colorOnSurface">#FFE6E1E5</item>
+        <item name="colorPrimary">#FFD0BCFF</item>
+        <item name="colorOnPrimary">#FF381E72</item>
+    </style>
+
+    <!-- No Material attributes: a dark framework theme only (android:colorBackground, android:textColorPrimary, ...). -->
+    <style name="Theme.Demo.Plain" parent="@android:style/Theme.Material.NoActionBar" />
+</resources>

@@ -1,0 +1,17 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+.cxx/
+CLAUDE.md
+GALVANIZER_SPEC.md
+docs/LOG.md
+__pycache__/
+# Release output (tools/release.ps1), model files and machine-local settings: never committed.
+/build/release/
+*.gguf
+local.properties
+*.local.properties
+local-*.properties

@@ -1,0 +1,9 @@
+<resources>
+    <item name="galvanizer_bar" type="id" />
+    <item name="galvanizer_input" type="id" />
+    <item name="galvanizer_move_up" type="id" />
+    <item name="galvanizer_move_down" type="id" />
+    <item name="galvanizer_move_left" type="id" />
+    <item name="galvanizer_move_right" type="id" />
+    <item name="galvanizer_move_reset" type="id" />
+</resources>

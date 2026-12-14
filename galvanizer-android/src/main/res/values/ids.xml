@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tag on the bar: the hint parts of its last attach (GalvanizerBar). -->
+    <item name="galvanizer_hints" type="id" />
+    <item name="galvanizer_input_wrap" type="id" />
+    <item name="galvanizer_free_answer" type="id" />
+</resources>
