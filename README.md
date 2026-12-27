@@ -8,6 +8,14 @@ preview. Nothing is sent to a server: the model runs on the device, and the libr
 
 *Demo*
 
+## Add Galvanizer to your app
+
+Follow the documents, not this README: they hold the full steps. They are in `docs` and in the release of this version.
+
+- [Quick start](docs/QUICKSTART_FIRST_ACTION.pdf): add the bar and the first action to an app. Start here.
+- [Integration brief](docs/INTEGRATION_BRIEF.pdf): a short brief for a coding agent that integrates Galvanizer into an app.
+- [API reference](docs/API_DOC_DRAFT.pdf): the API and integration reference (draft).
+
 ## What is in this repository
 
 | Folder | What it is |
@@ -70,14 +78,6 @@ this way.
 Voice: the app declares `RECORD_AUDIO`, and the bar asks for it on the first tap of the mic. Speech is recognized on the
 device (Android 12+), else by the speech service of the phone. While you speak, the words show in the input field, on
 up to two lines.
-
-## Documents
-
-In `docs` and in the release of this version, as PDF:
-
-- `QUICKSTART_FIRST_ACTION.pdf`: add the bar and the first action to an app.
-- `INTEGRATION_BRIEF.pdf`: a short brief for a coding agent that integrates Galvanizer into an app.
-- `API_DOC_DRAFT.pdf`: the API and integration reference (draft).
 
 ## Release 0.9.2
 
