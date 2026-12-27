@@ -4,6 +4,10 @@ Galvanizer is an on-device command bar for Android apps. The user types or says 
 small language model on the phone maps it to one of the actions the app declares, and the app runs it after a
 preview. Nothing is sent to a server: the model runs on the device, and the libraries need no INTERNET permission.
 
+[![Demo](https://img.youtube.com/vi/vj7BYINDrPg/maxresdefault.jpg)](https://www.youtube.com/watch?v=vj7BYINDrPg)
+
+*Demo*
+
 ## What is in this repository
 
 | Folder | What it is |
