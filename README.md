@@ -86,6 +86,7 @@ the model file, the three documents, the licences and `SHA256SUMS.txt`.
 
 ## Licences
 
+- Galvanizer SDK (the code in this repository): Apache License 2.0, `LICENSE`.
 - The model (`base100v2.gguf`, fine-tuned from HuggingFaceTB/SmolLM2-135M-Instruct): Apache License 2.0,
   `LICENSE-MODEL.txt` in the release.
 - Alkaa (https://github.com/igorescodro/alkaa): Apache License 2.0, `LICENSE-ALKAA.txt` in the release. The Alkaa APK is a
