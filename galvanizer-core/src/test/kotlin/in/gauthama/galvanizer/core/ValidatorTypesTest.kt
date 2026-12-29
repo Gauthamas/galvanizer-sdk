@@ -116,7 +116,24 @@ class ValidatorTypesTest {
         "ninety-nine" to 99.0, "one hundred and five" to 105.0, "a hundred" to 100.0, "twelve hundred" to 1200.0, "two thousand" to 2000.0,
         "a thousand" to 1000.0, "three thousand four hundred" to 3400.0, "eighty five percent" to 85.0, "80%" to 80.0, "4.5" to 4.5,
         "-3" to -3.0, "one hour" to 1.0, "90 minutes" to 90.0, "a plant" to null, "an hour" to null, "nothing" to null,
+        "hundred rupees" to 100.0, "thousand" to 1000.0, "hundred and five" to 105.0, "one lakh" to 100_000.0, "a lakh" to 100_000.0,
+        "one lakh fifty thousand" to 150_000.0, "two lakhs" to 200_000.0, "two crore" to 20_000_000.0,
+        "one crore twenty lakh" to 12_000_000.0, "hundreds of plants" to null,
+        "1 lakh" to 100_000.0, "2.5 lakh" to 250_000.0, "1,00,000" to 100_000.0, "12,34,567" to 1_234_567.0, "2 thousand" to 2000.0,
+        "2 thousand 400 and 40" to 2440.0, "two thousand 400 and 40" to 2440.0, "two thousand four hundred and 40" to 2440.0,
+        "2 thousand 4 hundred" to 2400.0, "1 lakh 50 thousand" to 150_000.0, "2000 and 40" to 2000.0,
     )) { Words.number(it) }
+
+    // speech writes "100 rupees" as "hundred rupees"; the on-device model replied amount=thousand for it
+    @Test fun validator_spokenAmount() = table("set_minutes", listOf(
+        "I spent hundred rupees on auto yesterday|thousand" to "{minutes=100}",
+        "I spent hundred rupees on auto yesterday|100" to "{minutes=100}",
+        "paid two thousand five hundred for rent|2500" to "{minutes=2500}",
+        "received one lakh fifty thousand|one lakh fifty thousand" to "{minutes=150000}",
+        "I spent 1 lakh rupees on food yesterday|1,000" to "{minutes=100000}",
+        "I spent ₹1,00,000 on food yesterday|1,00,000" to "{minutes=100000}",
+        "I spent ₹1 lakh on food yesterday|1" to "{minutes=100000}",
+    )) { val (sentence, value) = it.split("|"); v("set_minutes", sentence, value) }
 
     // ---- the validator: sentence + model value -> result ----
     private val log = ArrayList<String>()

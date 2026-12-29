@@ -53,9 +53,14 @@ data class ParamSpec(
      * a guided summary. The handler sees no value, as for any optional param without a default.
      */
     val noneLabel: String? = null,
+    /**
+     * Optional params only (0.9.2): like [noneLabel], but read each time the guided summary is shown, so it can name
+     * what the app holds now ("Food", the category already on the form). Null or blank: [noneLabel], else "Not set".
+     */
+    val noneLabelOf: (() -> String?)? = null,
 ) {
-    /** An optional param with a declared default: a [default] value or [noneLabel]. */
-    val hasDefault: Boolean get() = default != null || noneLabel != null
+    /** An optional param with a declared default: a [default] value, [noneLabel] or [noneLabelOf]. */
+    val hasDefault: Boolean get() = default != null || noneLabel != null || noneLabelOf != null
 }
 
 /**
@@ -101,6 +106,15 @@ class Req<T> internal constructor(name: String, action: String, read: (String) -
      */
     fun optional(none: String? = null): Opt<T> {
         owner.makeOptional(name, null, none)
+        replaced = "param '$name' of '$action' was made optional: use the handle optional() returned"
+        return Opt(name, action, read)
+    }
+    /**
+     * 0.9.2: makes the param optional; [none] gives the summary label of "nothing set" each time the summary is shown
+     * (what the app holds now). This handle stops working.
+     */
+    fun optional(none: () -> String?): Opt<T> {
+        owner.makeOptional(name, null, null, none)
         replaced = "param '$name' of '$action' was made optional: use the handle optional() returned"
         return Opt(name, action, read)
     }
@@ -263,7 +277,7 @@ class ActionBuilder internal constructor(internal val name: String, private val 
     private fun <T> req(name: String, read: (String) -> T): Req<T> = handle(name, read) as Req<T>
 
     /** [Req.optional] / [Req.default]: the same rules as declaring the param optional with a default or none. */
-    internal fun makeOptional(param: String, default: String?, none: String?) {
+    internal fun makeOptional(param: String, default: String?, none: String?, noneOf: (() -> String?)? = null) {
         check(!built) { "action '$name' is already built" }
         val i = params.indexOfFirst { it.name == param }
         val p = params[i]
@@ -276,7 +290,7 @@ class ActionBuilder internal constructor(internal val name: String, private val 
             val spec = p.copy(required = false, default = d)
             require(Validator.defaultValue(spec, java.time.LocalDate.now()) != null) { "param '$param' in '$name': default '$default' is not a ${p.type}" }
         }
-        params[i] = p.copy(required = false, default = d, noneLabel = none?.trim())
+        params[i] = p.copy(required = false, default = d, noneLabel = none?.trim(), noneLabelOf = noneOf)
     }
     private var built = false
 

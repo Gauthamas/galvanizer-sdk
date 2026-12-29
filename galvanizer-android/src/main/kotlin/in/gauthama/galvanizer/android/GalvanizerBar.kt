@@ -49,6 +49,14 @@ object GalvanizerBar {
     const val ASK_HINT = "Reply what is asked for"
     /** The card after speech with voiceReview on: the heard text is in the field. */
     const val VOICE_REVIEW = "Check the words, then press Send"
+    private const val TAG = "Galvanizer"
+
+    /**
+     * The step log attach uses: [log] in a debuggable build or with [logInRelease], else nothing. The setup lines
+     * (check findings, which recognizer) hold no user text and are always written.
+     */
+    internal fun stepLog(log: ((String) -> Unit)?, debuggable: Boolean, logInRelease: Boolean): (String) -> Unit =
+        log?.takeIf { debuggable || logInRelease } ?: {}
 
     /**
      * [hints]: the rotating hint (null when [HintOptions.rotate] is off; set `enabled = false` to stop it at run time).
@@ -63,12 +71,25 @@ object GalvanizerBar {
         guard: NegationGuard = NegationGuard(), confirmEveryCall: Boolean = false, hints: HintOptions = HintOptions(),
         /** Speech language, BCP 47 ("en-IN"), for the on-device recognizer and the phone's speech service; null: their default. */
         voiceLanguage: String? = null,
+        /**
+         * Off by default. On: when the phone's speech service has no offline model for the language, voice tries again
+         * online (the audio may go to the service's servers). Has no effect on the on-device recognizer.
+         */
+        voiceOnlineFallback: Boolean = false,
         /** Voice: the heard text waits in the field (keyboard open) for Send, like typed text; off: it is sent at once. */
         voiceReview: Boolean = false,
         /** Guided sessions: time without any input before the session is cancelled. */
         guidedTimeoutMs: Long = CommandController.DEFAULT_GUIDED_TIMEOUT_MS,
         /** The screen showing now; 0.9.0: may be left out when the registry has one screen (e.g. none declared). */
         screen: (() -> String)? = null,
+        /**
+         * The step log of the bar and of voice. Its lines can hold the user's own words (heard text, a blocked
+         * sentence, a dropped result with its values), so it is written in debuggable builds only, unless
+         * [logInRelease] is true. Default: Logcat, tag Galvanizer. null: no step log at all.
+         */
+        log: ((String) -> Unit)? = { Log.i(TAG, it) },
+        /** Also write [log] in release builds. Off by default: the user's words must not reach the system log. */
+        logInRelease: Boolean = false,
     ): Handle {
         val screen: () -> String = screen ?: registry.screens.singleOrNull()?.let { only -> { only } }
             ?: throw IllegalArgumentException("the registry has screens ${registry.screens.joinToString()}: pass screen = { ... }")
@@ -87,6 +108,7 @@ object GalvanizerBar {
         val debuggable = activity.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
         if (errors.isNotEmpty() && debuggable)
             throw IllegalStateException("Galvanizer.check: " + errors.joinToString("; ") { it.message })
+        val stepLog = stepLog(log, debuggable, logInRelease)
         // Debuggable apps: a missing model file is logged with the adb command, and one Toast per start says so.
         (mapper as? SlmMapper)?.let { ModelFile.checkAtAttach(activity, it.config.modelPath, debuggable) }
         val examples = Hints(registry)
@@ -100,7 +122,7 @@ object GalvanizerBar {
             timer = timer,
             deadlineMs = deadlineMs,
             pendingTimeoutMs = pendingTimeoutMs,
-            log = { Log.i("Galvanizer", it) },
+            log = stepLog,
             guard = guard,
             confirmEveryCall = confirmEveryCall,
             hints = examples.takeIf { hints.tryLine || hints.help },
@@ -116,7 +138,7 @@ object GalvanizerBar {
         })
         // Voice: the on-device recognizer, else the phone's speech service (may be online), else the mic stays disabled
         // with a description saying why. The host app declares RECORD_AUDIO; the permission is asked on the first tap.
-        val choice = chooseVoice(activity, voiceLanguage)
+        val choice = chooseVoice(activity, voiceLanguage, voiceOnlineFallback)
         Log.i("Galvanizer", "voice: ${if (choice.speech == null) "off, " else ""}${choice.description}")
         val v = VoiceController(choice.speech, choice.description, object : VoiceHost {
             override fun hasPermission() = hasMicPermission(activity)
@@ -134,7 +156,7 @@ object GalvanizerBar {
                 if (voiceReview || c.guidedStep != null) { c.showVoiceMessage(VOICE_REVIEW); bar.setInput(text) } // the user edits or sends
                 else { bar.input.setText(text); bar.input.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_SEND) }
             }
-        }, log = { Log.i("Galvanizer", it) })
+        }, log = stepLog)
         val rotation = if (hints.rotate) hintRotator(bar, ui, main, hints.intervalMs) {
             examples.examples(runCatching { registry.available(screen()) }.getOrDefault(emptyList()))
         } else null

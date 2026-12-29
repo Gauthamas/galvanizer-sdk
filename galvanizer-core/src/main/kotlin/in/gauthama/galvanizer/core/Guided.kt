@@ -305,8 +305,9 @@ class GuidedSession private constructor(
         return SummaryLine(p.name, p.label.replaceFirstChar { it.uppercase() }, display(p), v != null && v != Validator.defaultValue(p, today()))
     }
 
-    /** The current value of [p] as shown, or its none label / "Not set". */
-    fun display(p: ParamSpec): String = state.values[p.name]?.let { show(p, it) } ?: p.noneLabel ?: "Not set"
+    /** The current value of [p] as shown, or its none label (read now, then fixed) / "Not set". */
+    fun display(p: ParamSpec): String = state.values[p.name]?.let { show(p, it) }
+        ?: p.noneLabelOf?.let { f -> runCatching(f).getOrNull()?.trim()?.ifEmpty { null } } ?: p.noneLabel ?: "Not set"
 
     /** [v] (a stored value of [p]) as a person reads it: "Wed 9 Dec", "8:00 pm", "Every week", "1 h 30 min". */
     fun show(p: ParamSpec, v: String): String = runCatching {

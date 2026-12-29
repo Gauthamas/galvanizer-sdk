@@ -334,13 +334,14 @@ class CommandBarView(private val activity: Activity, private val options: Galvan
         return best ?: (s to fromBottomPx) // nowhere free: keep the wanted spot rather than vanish
     }
 
-    /** Distance from the overlay bottom to the docked bar: above the keyboard or system bar, and above wide bottom obstacles. */
+    /** Distance from the overlay bottom to the docked bar: above the keyboard or system bar, and above bottom obstacles in its
+     *  band, wide (a navigation bar) or narrow (the host's FAB): the docked bar spans the width, so it would cover either. */
     private fun dockBottom(): Int {
         val ime = ime()
         val base = height - (if (ime > 0) max(ime, sysBottom()) + dp(8) else sysBottom() + margin)
         var line = base
         for (o in lastObstacles.sortedByDescending { it.bottom }) {
-            if (o.width() >= width / 2 && o.top < line && o.bottom >= line - dp(24)) line = o.top - dp(8)
+            if (o.top < line && o.bottom >= line - dp(24)) line = o.top - dp(8)
         }
         // Small screen + large font (e.g. 320x533dp landscape at 2.0): if the preview's buttons would not fit above the
         // bottom bars, dock over them while the preview is open; Confirm/Cancel must stay fully visible.

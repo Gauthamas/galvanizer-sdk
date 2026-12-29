@@ -84,6 +84,32 @@ class TypedParamsTest {
         assertEquals(listOf("Rao|2026-12-08|20:00|2.0|inside|Garden|PT1H30M|window seat|sun"), got)
     }
 
+    @Test fun a_live_none_label_shows_what_the_app_holds_each_time_the_summary_is_shown() {
+        var onForm = "Food"
+        val reg = galvanizer {
+            items("category") { listOf("Food", "Travel") }
+            action("fill", "Fill the form") {
+                guided()
+                val amount = number("amount")
+                val category = item("category").optional { onForm }
+                val blank = text("note").optional { " " } // blank: falls back to "Not set"
+                examples("250 for food")
+                handler { v -> got += "${v[amount]}|${v[category]}|${v[blank]}" }
+            }
+        }
+        // one required value: only the advice note (here the summary is the point)
+        assertEquals(listOf("action 'fill': guided with one required value adds nothing; a single sentence does the same"), Galvanizer.check(reg))
+        val a = reg.action("fill")!!
+        val s = GuidedSession.start(a, MapResult.Call("fill", mapOf("amount" to "250")), { today }, { now }, Locale.UK)
+        fun lines() = (s.step as GuidedStep.Summary).lines.map { "${it.label}: ${it.value} ${it.set}" }
+        assertEquals(listOf("Amount: 250 true", "Category: Food false", "Note: Not set false"), lines())
+        onForm = "Travel"
+        assertEquals("Travel", s.display(a.param("category")!!))
+        // the handler still gets no value: the app keeps what it holds
+        assertTrue(Executor(reg).execute((s.confirm() as GuidedStep.Finished).call, DEFAULT_SCREEN, confirmed = true) is ExecResult.Done)
+        assertEquals(listOf("250.0|null|null"), got)
+    }
+
     @Test fun mistakes_are_rejected_when_the_registry_is_built() {
         fun fails(block: ActionBuilder.() -> Unit) = assertTrue(runCatching { galvanizer { items("t") { emptyList() }; action("x", "X") { block(); handler {} } } }.isFailure)
         fails { choice("repeat", "never", "daily").default("weekly") }   // not an option

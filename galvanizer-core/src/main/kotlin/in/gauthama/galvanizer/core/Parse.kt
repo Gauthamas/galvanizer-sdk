@@ -219,27 +219,34 @@ internal object Words {
     }
 
     /** Digits ("1,000" with commas before groups of exactly three), or lowercase words. */
-    private val TOKEN = Regex("-?\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?(?!\\d)|-?\\d+(?:\\.\\d+)?|[a-z]+")
+    // digits with thousands commas (1,000,000), the Indian grouping (1,00,000), plain digits, or a word
+    private val TOKEN = Regex("-?\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?(?!\\d)|-?\\d{1,2}(?:,\\d{2})+,\\d{3}(?:\\.\\d+)?(?!\\d)|-?\\d+(?:\\.\\d+)?|[a-z]+")
+    private val SCALES = setOf("hundred", "thousand", "lakh", "lakhs", "crore", "crores")
 
     /**
      * The number starting at token [i0], and the index after it: digits (+ "and a half"), or words: "twenty five",
-     * "one hundred and five", "two thousand", "a dozen", "half a dozen", "two and a half". A lone "a" is no number.
+     * "one hundred and five", "two thousand", "a dozen", "half a dozen", "two and a half", a bare "hundred", "one lakh fifty
+     * thousand", "two crore". A lone "a" is no number.
      */
     private fun numberAt(t: List<MatchResult>, i0: Int): Pair<Double, Int>? {
         fun w(i: Int) = t.getOrNull(i)?.value
         fun andHalf(i: Int) = w(i) == "and" && w(i + 1) == "a" && w(i + 2) == "half"
+        fun isDigits(x: String?) = x != null && x[0].isDigit()
         val first = t[i0].value
-        if (first[0].isDigit() || first[0] == '-') {
-            val v = first.replace(",", "").toDouble()
-            return if (andHalf(i0 + 1)) v + 0.5 to i0 + 4 else v to i0 + 1
-        }
-        if (first == "half" && (w(i0 + 1) == "a" || w(i0 + 1) == "an") && w(i0 + 2) == "dozen") return 6.0 to i0 + 3
         var total = 0.0; var cur = 0.0
         var last = 0 // 0 nothing yet, 1 unit, 2 tens, 3 hundred, 4 thousand
         var i = i0
-        if (first == "a" || first == "an") {
-            if (w(i0 + 1) !in setOf("hundred", "thousand", "dozen")) return null
+        if (first[0].isDigit() || first[0] == '-') {
+            val v = first.replace(",", "").toDouble()
+            // digits before a scale word go on as words: "1 lakh", "2.5 lakh", "2 thousand 400 and 40"
+            if (w(i0 + 1) !in SCALES || v < 0) return if (andHalf(i0 + 1)) v + 0.5 to i0 + 4 else v to i0 + 1
+            cur = v; last = 1; i++
+        } else if (first == "half" && (w(i0 + 1) == "a" || w(i0 + 1) == "an") && w(i0 + 2) == "dozen") return 6.0 to i0 + 3
+        else if (first == "a" || first == "an") {
+            if (w(i0 + 1) !in setOf("hundred", "thousand", "lakh", "crore", "dozen")) return null
             cur = 1.0; last = 1; i++
+        } else if (first in setOf("hundred", "thousand", "lakh", "crore")) {
+            cur = 1.0; last = 1 // a bare "hundred" (speech writes "hundred rupees"): one of it
         }
         loop@ while (i < t.size) {
             val x = t[i].value
@@ -249,9 +256,15 @@ internal object Words {
                 tn >= 2 && (last == 0 || last >= 3) -> { cur += tn * 10; last = 2 }
                 x == "hundred" && last in 1..2 -> { cur *= 100; last = 3 }
                 x == "thousand" && last in 1..3 -> { total += cur * 1000; cur = 0.0; last = 4 }
+                (x == "lakh" || x == "lakhs") && last in 1..3 -> { total += cur * 100_000; cur = 0.0; last = 4 }
+                (x == "crore" || x == "crores") && last in 1..3 -> { total += cur * 10_000_000; cur = 0.0; last = 4 }
                 x == "dozen" && last in 1..2 -> { cur *= 12; i++; break@loop }
                 x == "and" && last != 0 && andHalf(i) -> { cur += 0.5; i += 3; break@loop }
-                x == "and" && last >= 3 && (UNITS.indexOf(w(i + 1)) >= 0 || TENS.indexOf(w(i + 1)) >= 2) -> {}
+                x == "and" && last >= 3 && (UNITS.indexOf(w(i + 1)) >= 0 || TENS.indexOf(w(i + 1)) >= 2 || isDigits(w(i + 1))) -> {}
+                // digits after a scale word, below it: "two thousand 400", "four hundred and 40"
+                isDigits(x) && ',' !in x && '.' !in x && last >= 3 && x.toDouble() < (if (last == 3) 100.0 else 1000.0) -> {
+                    val d = x.toDouble(); cur += d; last = if (d >= 100) 3 else 2
+                }
                 else -> break@loop
             }
             i++
