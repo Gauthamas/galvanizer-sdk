@@ -254,6 +254,9 @@ class CommandBarView(private val activity: Activity, private val options: Galvan
         ViewCompat.setOnApplyWindowInsetsListener(this) { _, i -> insets = i; place(false); i }
         ViewCompat.setWindowInsetsAnimationCallback(this, object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
             override fun onProgress(i: WindowInsetsCompat, running: MutableList<WindowInsetsAnimationCompat>): WindowInsetsCompat { insets = i; place(false); return i }
+            // A keyboard animation cut short (a sheet opening while the keyboard closes) can end on a frame that still has
+            // the keyboard up, after the final insets came in. Read the final insets when it ends, so no frame stays saved.
+            override fun onEnd(animation: WindowInsetsAnimationCompat) { ViewCompat.getRootWindowInsets(this@CommandBarView)?.let { insets = it; place(false) } }
         })
         // Fallback for hosts without OnBackPressedDispatcher (plain Activity): Back while focus is inside the bar.
         val backKey = OnKeyListener { _, code, ev -> if (code == KeyEvent.KEYCODE_BACK && back.isEnabled && activity !is androidx.activity.ComponentActivity) { if (ev.action == KeyEvent.ACTION_UP) onBack(); true } else false }
@@ -267,6 +270,17 @@ class CommandBarView(private val activity: Activity, private val options: Galvan
     override fun onAttachedToWindow() { super.onAttachedToWindow(); Obstacles.bar(this, true); viewTreeObserver.addOnPreDrawListener(preDraw) }
     override fun onDetachedFromWindow() { Obstacles.bar(this, false); viewTreeObserver.removeOnPreDrawListener(preDraw); super.onDetachedFromWindow() }
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { super.onSizeChanged(w, h, ow, oh); post { lastObstacles = obstacles(); place(false) } }
+    /**
+     * Shown again (this view or a parent): read the current insets instead of the saved copy. A second guard next to
+     * onEnd above: whatever left [insets] stale while the host hid the bar, [place] would keep the button invisible
+     * until the keyboard opened and closed again.
+     */
+    override fun onVisibilityChanged(changedView: View, visibility: Int) {
+        super.onVisibilityChanged(changedView, visibility)
+        if (visibility == VISIBLE && isShown && isAttachedToWindow) {
+            ViewCompat.getRootWindowInsets(this)?.let { insets = it; place(false) }
+        }
+    }
 
     internal fun obstaclesChanged() {
         val now = obstacles()
