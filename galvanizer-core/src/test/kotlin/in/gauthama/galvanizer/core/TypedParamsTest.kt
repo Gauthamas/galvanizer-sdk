@@ -110,6 +110,35 @@ class TypedParamsTest {
         assertEquals(listOf("250.0|null|null"), got)
     }
 
+    @Test fun a_none_label_can_name_a_default_that_depends_on_a_said_value() {
+        val accounts = listOf("Bank", "Cash", "Card")
+        val reg = galvanizer {
+            items("account") { accounts }
+            action("move", "Move money") {
+                guided()
+                val amount = number("amount")
+                val from = item("from", "account").optional { "Bank" }
+                val to = item("to", "account").optionalShowing { said -> accounts.firstOrNull { it != (said["from"] ?: "Bank") } }
+                examples("move 100 from cash")
+                handler { v -> got += "${v[amount]}|${v[from]}|${v[to]}" }
+            }
+        }
+        val a = reg.action("move")!!
+        fun toShown(s: GuidedSession) = (s.step as GuidedStep.Summary).lines.single { it.field == "to" }.value
+        // nothing said: counted from the default
+        assertEquals("Cash", toShown(GuidedSession.start(a, MapResult.Call("move", mapOf("amount" to "100")), { today }, { now }, Locale.UK)))
+        // from said: counted from it
+        val s = GuidedSession.start(a, MapResult.Call("move", mapOf("amount" to "100", "from" to "Cash")), { today }, { now }, Locale.UK)
+        assertEquals("Bank", toShown(s))
+        // from changed in the summary: the label follows
+        s.change("from")
+        s.answer("Bank")
+        assertEquals("Cash", toShown(s))
+        // the handler still gets no value for the one not said
+        assertTrue(Executor(reg).execute((s.confirm() as GuidedStep.Finished).call, DEFAULT_SCREEN, confirmed = true) is ExecResult.Done)
+        assertEquals(listOf("100.0|Bank|null"), got)
+    }
+
     @Test fun mistakes_are_rejected_when_the_registry_is_built() {
         fun fails(block: ActionBuilder.() -> Unit) = assertTrue(runCatching { galvanizer { items("t") { emptyList() }; action("x", "X") { block(); handler {} } } }.isFailure)
         fails { choice("repeat", "never", "daily").default("weekly") }   // not an option

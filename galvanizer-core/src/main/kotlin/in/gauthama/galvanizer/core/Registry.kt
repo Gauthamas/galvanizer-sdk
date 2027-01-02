@@ -55,9 +55,11 @@ data class ParamSpec(
     val noneLabel: String? = null,
     /**
      * Optional params only (0.9.2): like [noneLabel], but read each time the guided summary is shown, so it can name
-     * what the app holds now ("Food", the category already on the form). Null or blank: [noneLabel], else "Not set".
+     * what the app holds now ("Food", the category already on the form). It gets the values said so far (param name to
+     * value), so it can name a default that depends on them ("Bank", the first account other than the one said).
+     * Null or blank: [noneLabel], else "Not set".
      */
-    val noneLabelOf: (() -> String?)? = null,
+    val noneLabelOf: ((said: Map<String, String>) -> String?)? = null,
 ) {
     /** An optional param with a declared default: a [default] value, [noneLabel] or [noneLabelOf]. */
     val hasDefault: Boolean get() = default != null || noneLabel != null || noneLabelOf != null
@@ -114,8 +116,18 @@ class Req<T> internal constructor(name: String, action: String, read: (String) -
      * (what the app holds now). This handle stops working.
      */
     fun optional(none: () -> String?): Opt<T> {
-        owner.makeOptional(name, null, null, none)
+        owner.makeOptional(name, null, null) { none() }
         replaced = "param '$name' of '$action' was made optional: use the handle optional() returned"
+        return Opt(name, action, read)
+    }
+    /**
+     * 0.9.2: like `optional { }`, but [none] also gets the values said so far (param name to value, as the summary
+     * holds them), for a default that depends on another value: `optionalShowing { said -> otherThan(said["from"]) }`.
+     * This handle stops working.
+     */
+    fun optionalShowing(none: (said: Map<String, String>) -> String?): Opt<T> {
+        owner.makeOptional(name, null, null, none)
+        replaced = "param '$name' of '$action' was made optional: use the handle optionalShowing() returned"
         return Opt(name, action, read)
     }
     /** Makes the param optional with [value] when the user gives none ("never", "today"); `v[p]` stays non-null. */
@@ -277,7 +289,7 @@ class ActionBuilder internal constructor(internal val name: String, private val 
     private fun <T> req(name: String, read: (String) -> T): Req<T> = handle(name, read) as Req<T>
 
     /** [Req.optional] / [Req.default]: the same rules as declaring the param optional with a default or none. */
-    internal fun makeOptional(param: String, default: String?, none: String?, noneOf: (() -> String?)? = null) {
+    internal fun makeOptional(param: String, default: String?, none: String?, noneOf: ((Map<String, String>) -> String?)? = null) {
         check(!built) { "action '$name' is already built" }
         val i = params.indexOfFirst { it.name == param }
         val p = params[i]
