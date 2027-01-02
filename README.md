@@ -10,7 +10,16 @@ preview. Nothing is sent to a server: the model runs on the device, and the libr
 
 ## Add Galvanizer to your app
 
-Follow the documents, not this README: they hold the full steps. They are in `docs` and in the release of this version.
+The bar is made of plain Android Views, and `GalvanizerBar.attach` takes an `Activity`. It works in apps built with
+Views (XML layouts) and in apps built with Jetpack Compose. A Views-only app does not need Compose.
+
+Before you start: Galvanizer is not on a public Maven repository, so an app cannot resolve
+`in.gauthama.galvanizer:galvanizer-android:0.9.2` until you build this repository once into your local Maven repository.
+That build needs a llama.cpp checkout at a pinned commit, the NDK and CMake. See [Requirements](#requirements) and
+[Build the libraries](#build-the-libraries) below, and [Troubleshooting](docs/TROUBLESHOOTING.md) if the build or the
+dependency fails.
+
+The documents then hold the full integration steps. They are in `docs` and in the release of this version.
 
 - [Quick start](docs/QUICKSTART_FIRST_ACTION.pdf): add the bar and the first action to an app. Start here.
 - [Integration brief](docs/INTEGRATION_BRIEF.pdf): a short brief for a coding agent that integrates Galvanizer into an app.
